@@ -232,7 +232,7 @@ CLI: `-d` is required and `-o` defaults to `<define stem>.html` beside the input
 written (`DefineHtmlGenerationError`); 1 an unexpected exception, with the traceback on stderr; 130 Ctrl-C.
 
 `define2-1.xsl` is a modified copy of Lex Jansen's stylesheet: **log every stylesheet edit in
-`stylesheet_changes.md`**.
+`plans/stylesheet_changes.md`**.
 - Its OID lookups use `xsl:key`s whose match patterns are anchored at `/odm:ODM/odm:Study[1]/odm:MetaDataVersion[1]`,
   the same node set as the `$g_seq…` globals they replaced. Use `key()` for new lookups and keep that anchoring;
   filtering a `$g_seq…` sequence by OID makes rendering quadratic again.
@@ -421,25 +421,38 @@ coverage test fails; `EXTRA_MUTATIONS` does the same for the extra checks. The b
 
 **defineview module**: What double-clicking a define.xml runs on Windows, once the user has chosen defineview.exe
 for it with "Open with" (README.md has the user's steps; there is no installer or registry code). `DefineViewer`
-renders with `DefineHtml`, writes the HTML and `open_in_browser()` opens it with `webbrowser`.
-- **Where the HTML goes:** beside the define.xml as `<stem>.html` by default (relative links, byte-identical to
-  definehtml's), replacing any file there. On `DefineHtmlWriteError` it falls back to `temp_folder`,
-  `<tempfile.gettempdir()>/defineutils/<12 hex of the define path's sha256>/`, rendering again with
-  `absolute_links=True`. `--temp` always uses it; `-o` writes where it is told. HTML outside the define.xml's folder
-  always gets absolute links.
+renders with `DefineHtml`, writes the HTML and `open_in_browser()` opens it.
+- **Where the HTML goes:** beside the define.xml as `<stem>.html` by default (relative links; definehtml's bytes plus
+  the marker line). On `DefineHtmlWriteError`, or when `<stem>.html` isn't defineview's own, it goes to `temp_folder`,
+  `temp_root()/<12 hex of the define path's sha256>/`, with `absolute_links=True`. `--temp` always uses it; `-o`
+  replaces whatever file it names, which must be `.html`/`.htm`. HTML outside the define.xml's folder always gets
+  absolute links.
+- **Never replace a page beside the define.xml that defineview didn't write** (user decision; definehtml's output counts
+  as someone else's). Each page ends with `MARKER`, a sha256 of everything before it, so an edited page no longer
+  matches and is left alone. The marker must stay the last bytes of the file.
+- **Writes are atomic:** to `<name>.<pid>.tmp` in the same folder, then `os.replace()`, so a failed write keeps the old
+  page. `check_html_file()` must run first: `os.replace()` would otherwise replace the input define.xml.
+- **Temp folder:** `temp_root()` is `<temp>/defineutils` on Windows and `<temp>/defineutils-<uid>`, mode 0700 and
+  checked for ownership, elsewhere, since /tmp can be shared. `delete_old_temp_pages()` runs after each command and
+  deletes copies older than `TEMP_DAYS` (7), only in 12-hex folders holding nothing but `.html`/`.tmp` files.
+- **On Windows open the path with `os.startfile()`, not its `file:` URL:** the shell is reported to decode each `%xx` as
+  one character (microsoft/terminal#20803), so an accented path isn't found. `webbrowser` is only the fallback. A
+  frozen build first undoes PyInstaller's `SetDllDirectory`, which the browser would inherit.
 - **Failures:** a `DefineHtmlGenerationError` writes `<stem>.error.html` to `temp_folder`, never beside the define.xml,
   and opens it (exit 2). An unexpected exception does the same with the traceback (exit 1). Both also go to stderr when
   there is one.
-- **The path is positional:** "Open with" passes only `"%1"`, so the command can't need `-d` or any option.
+- **The path is positional:** "Open with" passes only `"%1"`, so the command can't need `-d` or any option. Dropping
+  files passes them all, so it takes several, each shown on its own; the exit code is 1 if any was 1, else 2 if any was.
 - **No console on Windows:** the spec builds it windowed there, and pip installs it as a GUI script, so `sys.stdout`
   and `sys.stderr` can be `None`. Never report only to stderr: a problem goes on a page, or through `tell_user()`,
   which shows a `MessageBoxW` when there is no stderr. `parse_args()` captures argparse's output (help, `--version`,
   usage errors) for the same reason. A message box waits for a click, so `run_cli` has a timeout (`CLI_TIMEOUT`) and
-  CLI tests of defineview check exit codes and files, not output. Starting defineview with no path shows the help.
+  CLI tests of defineview check exit codes and files, not output. Starting defineview with no path shows the
+  help, or without a console `HOW_TO_USE`.
 - **Never open an `.xml` through the OS** (`webbrowser`, `os.startfile`): when defineview is the `.xml` default, that
   starts defineview again. The error page links to the file instead, and the browser follows that link itself.
 - **Tests that patch `sys.stdout` / `sys.stderr`** must do it in the test body: pytest's capturing sets both again
   after the fixtures run.
-- macOS double-click needs a `.app` bundle (PyInstaller `BUNDLE`, `argv_emulation`); deferred, see `SIMPLE_LOAD.md`.
+- macOS double-click needs a `.app` bundle (PyInstaller `BUNDLE`, `argv_emulation`); deferred, see `plans/SIMPLE_LOAD.md`.
 
 The definehtml and validate modules bundle their required resources (XSL stylesheet, XSD schemas) to simplify usage.

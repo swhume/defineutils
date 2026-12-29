@@ -45,10 +45,12 @@ defineview renders a define.xml and opens it in your default browser. To have a 
   3. "Just once" leaves .xml files opening as they do now, and keeps defineview in the Open with menu.
      "Always" opens every .xml file with defineview; one that isn't Define-XML v2.1 gets a page saying so.
 
-The HTML is written beside the define.xml (define.html for define.xml, replacing any file of that name), or to your
-temp folder when that folder can't be written to. To use the temp folder every time, make a shortcut to defineview.exe,
-add " --temp" to the end of its Target (shortcut Properties), and drop define.xml files onto it; move the shortcut to
-the folder that typing shell:sendto in File Explorer's address bar opens, to add it to the Send to menu too.
+The HTML is written beside the define.xml (define.html for define.xml), or to your temp folder when that folder can't
+be written to or already has a define.html that defineview didn't write, which is left alone. Copies in the temp folder
+are deleted once they are more than 7 days old, the next time defineview runs. To use the temp folder every time, make
+a shortcut to defineview.exe, add " --temp" to the end of its Target (shortcut Properties), and drop one or more
+define.xml files onto it; move the shortcut to the folder that typing shell:sendto in File Explorer's address bar
+opens, to add it to the Send to menu too.
 
 To undo "Always": Settings > Apps > Default apps > find .xml > choose another app.
 

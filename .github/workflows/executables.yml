@@ -96,6 +96,33 @@ jobs:
           DEFINEUTILS_BIN: ${{ runner.temp }}/bundle/defineutils
         run: python -m pytest -q
 
+      # everything else runs defineview with --no-open. This makes a script the program that opens .html files, for this
+      # runner's user, and has defineview.exe open a page whose path has a space, an accent and Japanese characters.
+      # It doesn't fail the build: the runner's own .html default can take precedence over the script
+      - name: Open a page with defineview (Windows)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Windows' }}
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $folder = Join-Path $env:RUNNER_TEMP "open test Jos$([char]0xE9) $([char]0x65E5)$([char]0x672C)"
+          New-Item -ItemType Directory $folder | Out-Null
+          Copy-Item tests\define.xml $folder
+          $record = Join-Path $env:RUNNER_TEMP "opened.txt"
+          $script = Join-Path $env:RUNNER_TEMP "record.ps1"
+          Set-Content $script "Set-Content -LiteralPath '$record' -Encoding utf8 -Value `$args[0]"
+          $classes = "HKCU:\Software\Classes"
+          New-Item "$classes\defineview.test\shell\open\command" -Force -Value `
+              "`"$((Get-Command pwsh).Source)`" -NoProfile -File `"$script`" `"%1`"" | Out-Null
+          New-Item "$classes\.html" -Force -Value "defineview.test" | Out-Null
+          $view = Start-Process -FilePath "$env:RUNNER_TEMP\bundle\defineutils\defineview.exe" -PassThru `
+              -ArgumentList "`"$folder\define.xml`""
+          if (-not $view.WaitForExit(60000)) { $view.Kill(); throw "defineview did not exit" }
+          if ($view.ExitCode -ne 0) { throw "defineview exited $($view.ExitCode)" }
+          for ($i = 0; $i -lt 30 -and -not (Test-Path $record); $i++) { Start-Sleep 1 }
+          if (-not (Test-Path $record)) { throw "the script that opens .html files was not run" }
+          $opened = (Get-Content -LiteralPath $record -Encoding utf8 -Raw).Trim()
+          if ($opened -ne "$folder\define.html") { throw "opened $opened, not $folder\define.html" }
+
       # signing appends a signature to each file; doing it to a copy of every Windows build, with a throwaway
       # certificate, shows before a release is signed whether the signed commands still run
       - name: Sign a copy with a throwaway certificate and run it (Windows)
