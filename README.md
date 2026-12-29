@@ -151,14 +151,17 @@ double-click on a define.xml shows it in the browser, with no terminal and no co
    - **Always** makes a double-click open every .xml file with defineview. An XML file that is not a Define-XML v2.1
      file gets a page saying so, with a link that shows it as plain XML in the browser.
 
-defineview writes the HTML beside the define.xml, as define.html for define.xml, replacing any file of that name, so
-the page's links to the datasets and documents in that folder work. When it can't write there, such as on a read-only
-share, it writes the HTML to your temp folder instead, with links that still point to the define.xml's folder. When a
+defineview writes the HTML beside the define.xml, as define.html for define.xml, so the page's links to the datasets
+and documents in that folder work. It replaces only a page it wrote itself: when a define.html from anywhere else is
+there (the sponsor's, one made with definehtml, or a page you have edited), it leaves that file alone. It then writes
+the HTML to your temp folder instead, as it does when it can't write beside the define.xml, such as on a read-only
+share; the links still point to the define.xml's folder. Copies in the temp folder can hold confidential study
+metadata, so each time defineview runs it deletes its copies that are more than 7 days old. When a
 define.xml can't be shown, because it is not well-formed or not Define-XML v2.1, a page in the browser says why.
 
 To use the temp folder every time, so that nothing is written beside the define.xml:
 - make a shortcut to defineview.exe, add ` --temp` to the end of the Target in the shortcut's Properties, and drop
-  define.xml files onto the shortcut;
+  one or more define.xml files onto the shortcut; each opens in the browser;
 - to have it in the right-click Send to menu as well, move the shortcut to the Send to folder: type `shell:sendto` in
   File Explorer's address bar to open it.
 
@@ -390,8 +393,9 @@ definehtml -d tests/define.xml --comments-table
 
 The defineview command renders a define.xml with the stylesheet's default options and opens it in the default
 browser. The define.xml is given without -d, since that is how Windows passes a file to the program that opens it. The
-HTML is written beside the define.xml, as definehtml does without -o, or to the temp folder when that fails; --temp
-always uses the temp folder, and -o writes to the given file. HTML written outside the define.xml's folder has its links
+HTML is written beside the define.xml, as definehtml does without -o, or to the temp folder when that fails or when a
+file of that name that defineview didn't write is already there; --temp always uses the temp folder, and -o writes to
+the given .html file, replacing any file there. Several define.xml files can be given, except with -o. HTML written outside the define.xml's folder has its links
 to datasets and documents pointed back to that folder. --no-open writes the HTML without opening the browser. The exit
 code is 0 when the page was opened, 2 when the define.xml could not be shown (a page saying why is opened instead), and
 1 for an unexpected error. On Windows defineview has no console window: it shows a problem that has no page to go on,

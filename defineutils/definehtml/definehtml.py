@@ -76,7 +76,7 @@ class DefineHtml:
         :return: None
         """
         html_file = Path(html_file)
-        self._check_html_file(html_file)
+        self.check_html_file(html_file)
         # bytes() serializes through the stylesheet's xsl:output (method="html", encoding="utf-8");
         # etree.tostring() would write XML and self-close empty elements such as <span/>
         html = bytes(self._transform())
@@ -123,9 +123,12 @@ class DefineHtml:
                 f"Unable to parse {self.define}: it is not well-formed XML.\n"
                 f"  {e}\n\n"
                 f"No HTML was generated. Run the validate utility to identify the problems:\n\n"
-                f"    definevalidate -d {self.define}") from e
+                f"    definevalidate -d \"{self.define}\"") from e
         except OSError as e:
             raise DefineHtmlGenerationError(f"Unable to read {self.define}.\n  {e}") from e
+        except UnicodeEncodeError as e:
+            raise DefineHtmlGenerationError(
+                f"Unable to read {self.define}: its path is not valid Unicode. Rename it.\n  {e}") from e
 
     def _check_define_version(self, xml_tree: etree._ElementTree) -> None:
         """
@@ -155,7 +158,7 @@ class DefineHtml:
             f"No HTML was generated. The bundled stylesheet renders Define-XML v2.1 only, and would\n"
             f"silently drop most of the content of any other file. Run the validate utility to check\n"
             f"the file:\n\n"
-            f"    definevalidate -d {self.define}")
+            f"    definevalidate -d \"{self.define}\"")
 
     def _transform_error_message(self, e: etree.XSLTApplyError) -> str:
         """
@@ -183,7 +186,7 @@ class DefineHtml:
         except (etree.LxmlError, OSError) as e:
             raise DefineHtmlGenerationError(f"Unable to load the stylesheet {self.xslt}.\n  {e}") from e
 
-    def _check_html_file(self, html_file: Path) -> None:
+    def check_html_file(self, html_file: Path) -> None:
         """
         refuses an output path that is the input define.xml (writing there would overwrite it), is a
         directory, or is in a directory that does not exist
@@ -227,8 +230,11 @@ class DefineHtml:
         """
         try:
             exists = self.define.is_file()
+            is_folder = self.define.is_dir()
         except OSError as e:
             raise DefineHtmlGenerationError(f"Unable to access {self.define}.\n{e}") from e
+        if is_folder:
+            raise DefineHtmlGenerationError(f"{self.define} is a folder, not a define.xml file.")
         if not exists:
             raise DefineHtmlGenerationError(f"File {str(self.define)} not found.")
 

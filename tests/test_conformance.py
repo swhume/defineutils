@@ -1051,7 +1051,8 @@ def test_cli_rules_and_skip_rules(run_cli):
     completed = run_cli("defineconform", "-d", str(define_file()), "--rules", "73,110")
     assert completed.returncode == 1
     assert b"SKIPPED (223 rules, 4 extra checks)" in completed.stdout
-    assert b"\n  X1, X2, X3, X4\n" in completed.stdout
+    # Windows prints \r\n
+    assert b"\n  X1, X2, X3, X4\n" in completed.stdout.replace(b"\r\n", b"\n")
     assert b"225 rules: 2 evaluated, 1 passed, 1 failed (2 occurrences), 0 not applicable, 0 not evaluated, " \
            b"223 skipped" in completed.stdout
     completed = run_cli("defineconform", "-d", str(define_file()), "--skip-rules", "73,159,240,249")
